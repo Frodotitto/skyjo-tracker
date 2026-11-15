@@ -12,8 +12,217 @@
   <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
   <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
 
-  <!-- Icône SVG intégrée pour l'écran d'accueil iPhone -->
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230284c7'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='64' fill='white'%3ESKY%3C/text%3E%3C/svg%3E" />
+  <!-- Icônes d'application haute définition (injectées en PNG 512x512 au chargement pour iPhone / PWA) -->
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="favicon-link" rel="icon" type="image/png" href="" />
+  <script>
+    (function generateSkyjoAppIcon() {
+      try {
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        function roundRectPath(c, x, y, w, h, r) {
+          c.beginPath();
+          c.moveTo(x + r, y);
+          c.lineTo(x + w - r, y);
+          c.quadraticCurveTo(x + w, y, x + w, y + r);
+          c.lineTo(x + w, y + h - r);
+          c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+          c.lineTo(x + r, y + h);
+          c.quadraticCurveTo(x, y + h, x, y + h - r);
+          c.lineTo(x, y + r);
+          c.quadraticCurveTo(x, y, x + r, y);
+          c.closePath();
+        }
+
+        // 1. Fond dégradé bleu nuit / indigo profond
+        const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+        bgGrad.addColorStop(0, '#090d1f');
+        bgGrad.addColorStop(0.5, '#111b3d');
+        bgGrad.addColorStop(1, '#1e1b4b');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, size, size);
+
+        // 2. Halo lumineux central
+        const glowGrad = ctx.createRadialGradient(size * 0.5, size * 0.42, 20, size * 0.5, size * 0.42, size * 0.52);
+        glowGrad.addColorStop(0, 'rgba(56, 189, 248, 0.38)');
+        glowGrad.addColorStop(0.55, 'rgba(99, 102, 241, 0.16)');
+        glowGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = glowGrad;
+        ctx.fillRect(0, 0, size, size);
+
+        // Grille subtile décorative en arrière-plan
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+        ctx.lineWidth = 2;
+        for (let i = 64; i < size; i += 64) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i, size);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, i);
+          ctx.lineTo(size, i);
+          ctx.stroke();
+        }
+
+        // 3. Fonction de dessin d'une carte Skyjo stylisée
+        function drawSkyjoCard(opts) {
+          ctx.save();
+          ctx.translate(opts.cx, opts.cy);
+          ctx.rotate((opts.angleDeg * Math.PI) / 180);
+
+          const w = opts.width;
+          const h = opts.height;
+          const x = -w / 2;
+          const y = -h / 2;
+          const radius = 24;
+
+          // Ombre portée
+          ctx.shadowColor = 'rgba(2, 6, 23, 0.65)';
+          ctx.shadowBlur = 26;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 14;
+
+          // Bordure blanche de la carte
+          roundRectPath(ctx, x, y, w, h, radius);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+
+          // Réinitialisation ombre pour l'intérieur
+          ctx.shadowColor = 'transparent';
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
+
+          // Fond coloré intérieur
+          const pad = 10;
+          const innerGrad = ctx.createLinearGradient(x + pad, y + pad, x + w - pad, y + h - pad);
+          innerGrad.addColorStop(0, opts.colorTop);
+          innerGrad.addColorStop(1, opts.colorBottom);
+          roundRectPath(ctx, x + pad, y + pad, w - pad * 2, h - pad * 2, radius - 7);
+          ctx.fillStyle = innerGrad;
+          ctx.fill();
+
+          // Cercle lumineux central sur la carte
+          ctx.beginPath();
+          ctx.arc(0, 2, w * 0.31, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+          ctx.fill();
+
+          // Chiffres d'angle haut-gauche & bas-droite
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.font = '800 22px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillText(opts.label, x + 18, y + 16);
+
+          ctx.save();
+          ctx.rotate(Math.PI);
+          ctx.fillText(opts.label, x + 18, y + 16);
+          ctx.restore();
+
+          // Chiffre principal au centre
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = 'rgba(15, 23, 42, 0.35)';
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetY = 3;
+          ctx.font = '900 66px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(opts.label, 0, 4);
+
+          ctx.restore();
+        }
+
+        // Carte gauche : Bleu (-2)
+        drawSkyjoCard({
+          cx: 156,
+          cy: 226,
+          width: 146,
+          height: 214,
+          angleDeg: -17,
+          colorTop: '#38bdf8',
+          colorBottom: '#0284c7',
+          label: '-2'
+        });
+
+        // Carte droite : Rouge/Orange (12)
+        drawSkyjoCard({
+          cx: 356,
+          cy: 226,
+          width: 146,
+          height: 214,
+          angleDeg: 17,
+          colorTop: '#fb923c',
+          colorBottom: '#e11d48',
+          label: '12'
+        });
+
+        // Carte centrale au premier plan : Vert (0)
+        drawSkyjoCard({
+          cx: 256,
+          cy: 206,
+          width: 158,
+          height: 230,
+          angleDeg: 0,
+          colorTop: '#34d399',
+          colorBottom: '#059669',
+          label: '0'
+        });
+
+        // 4. Badge titre moderne "SKYJO" en bas
+        ctx.save();
+        const badgeW = 340;
+        const badgeH = 82;
+        const badgeX = (size - badgeW) / 2;
+        const badgeY = 382;
+
+        ctx.shadowColor = 'rgba(2, 6, 23, 0.7)';
+        ctx.shadowBlur = 22;
+        ctx.shadowOffsetY = 10;
+
+        const badgeGrad = ctx.createLinearGradient(badgeX, badgeY, badgeX + badgeW, badgeY + badgeH);
+        badgeGrad.addColorStop(0, '#0f172a');
+        badgeGrad.addColorStop(1, '#1e293b');
+        roundRectPath(ctx, badgeX, badgeY, badgeW, badgeH, 28);
+        ctx.fillStyle = badgeGrad;
+        ctx.fill();
+
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        // Liseré lumineux cyan/indigo du badge
+        const borderGrad = ctx.createLinearGradient(badgeX, badgeY, badgeX + badgeW, badgeY);
+        borderGrad.addColorStop(0, '#38bdf8');
+        borderGrad.addColorStop(0.5, '#818cf8');
+        borderGrad.addColorStop(1, '#f472b6');
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = borderGrad;
+        ctx.stroke();
+
+        // Texte "SKYJO"
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 44px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('SKYJO', size / 2, badgeY + badgeH / 2 + 2);
+        ctx.restore();
+
+        // 5. Injection du PNG haute définition dans les balises <link>
+        const pngDataUrl = canvas.toDataURL('image/png');
+        const appleLink = document.getElementById('apple-touch-icon-link');
+        const favLink = document.getElementById('favicon-link');
+        if (appleLink) appleLink.setAttribute('href', pngDataUrl);
+        if (favLink) favLink.setAttribute('href', pngDataUrl);
+      } catch (err) {
+        console.warn('Génération icône PNG ignorée:', err);
+      }
+    })();
+  </script>
 
   <!-- Police Inter & Tailwind CSS -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -210,9 +419,6 @@
             <div class="flex items-center gap-1.5">
               <button id="btn-edit-round" type="button" onclick="editLastRound()" class="hidden text-xs font-bold text-sky-600 dark:text-sky-400 hover:text-sky-700 px-2.5 py-1 rounded-xl bg-sky-50 dark:bg-sky-500/10 transition-colors">
                 ✏️ Modifier dernière
-              </button>
-              <button id="btn-undo-round" type="button" onclick="undoLastRound()" class="hidden text-xs font-bold text-rose-500 hover:text-rose-600 px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-500/10 transition-colors">
-                ↩️ Annuler
               </button>
             </div>
           </div>
@@ -837,11 +1043,9 @@
       const headEl = document.getElementById('rounds-table-head');
       const bodyEl = document.getElementById('rounds-table-body');
       const editBtn = document.getElementById('btn-edit-round');
-      const undoBtn = document.getElementById('btn-undo-round');
       if (!headEl || !bodyEl) return;
 
       if (editBtn) editBtn.classList.toggle('hidden', game.rounds.length === 0);
-      if (undoBtn) undoBtn.classList.toggle('hidden', game.rounds.length === 0);
 
       headEl.innerHTML = `
         <tr>
@@ -879,15 +1083,6 @@
           }).join('')}
         </tr>
       `).join('');
-    }
-
-    function undoLastRound() {
-      const game = appState.currentGame;
-      if (!game || game.rounds.length === 0) return;
-      game.rounds.pop();
-      saveState();
-      renderActiveGame();
-      showToast('Dernière manche annulée', 'info');
     }
 
     function editLastRound() {
