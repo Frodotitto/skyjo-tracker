@@ -3,14 +3,42 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Skyjo Tracker</title>
+  <title>Skyjo Tracker v1.1</title>
 
   <!-- Configuration iPhone (Mode signet / Web App) -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Skyjo Tracker" />
-  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+  <meta id="meta-theme-color" name="theme-color" content="#020617" />
+  <meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)" />
   <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+
+  <!-- Synchronisation immédiate du fond opaque html/body et theme-color pour supprimer le flou iOS -->
+  <script>
+    (function syncIosStatusBarBackground() {
+      function applyThemeBg() {
+        const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const solidBg = isDark ? '#020617' : '#f8fafc';
+        document.documentElement.style.backgroundColor = solidBg;
+        if (document.body) {
+          document.body.style.backgroundColor = solidBg;
+        }
+        const metaTheme = document.getElementById('meta-theme-color');
+        if (metaTheme) {
+          metaTheme.setAttribute('content', solidBg);
+        }
+      }
+      applyThemeBg();
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        if (mq.addEventListener) {
+          mq.addEventListener('change', applyThemeBg);
+        } else if (mq.addListener) {
+          mq.addListener(applyThemeBg);
+        }
+      }
+    })();
+  </script>
 
   <!-- Icônes d'application haute définition (injectées en PNG 512x512 au chargement pour iPhone / PWA) -->
   <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="" />
@@ -242,11 +270,24 @@
     };
   </script>
   <style>
+    html {
+      background-color: #f8fafc;
+    }
+    @media (prefers-color-scheme: dark) {
+      html {
+        background-color: #020617;
+      }
+    }
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      padding-top: env(safe-area-inset-top);
       padding-bottom: env(safe-area-inset-bottom);
       -webkit-tap-highlight-color: transparent;
+    }
+    .ios-safe-top-cap {
+      height: env(safe-area-inset-top);
+    }
+    .ios-header-safe-pt {
+      padding-top: env(safe-area-inset-top);
     }
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button {
@@ -258,13 +299,16 @@
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-sky-500 selection:text-white">
+<body class="bg-[#f8fafc] text-slate-900 dark:bg-[#020617] dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-sky-500 selection:text-white">
+
+  <!-- Cache fixe 100% opaque sous la barre d'état iOS (supprime tout flou/dégradé de Safari PWA) -->
+  <div aria-hidden="true" class="ios-safe-top-cap fixed top-0 left-0 right-0 z-40 bg-[#f8fafc] dark:bg-[#020617] pointer-events-none"></div>
 
   <!-- Conteneur de notifications Toast -->
-  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+  <div id="toast-container" style="top: calc(env(safe-area-inset-top) + 1rem);" class="fixed left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
 
-  <!-- En-tête principal -->
-  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+  <!-- En-tête principal (100% opaque, sans backdrop-blur ni transparence) -->
+  <header class="ios-header-safe-pt sticky top-0 z-30 bg-[#f8fafc] dark:bg-[#020617] border-b border-slate-200/80 dark:border-slate-800/80">
     <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-md shadow-sky-500/25">
@@ -275,7 +319,7 @@
           <p class="text-[11px] font-semibold text-slate-400 dark:text-slate-500 mt-0.5">Compteur de points officiel</p>
         </div>
       </div>
-      <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300 border border-sky-200/60 dark:border-sky-500/30">
+      <span data-app-version class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300 border border-sky-200/60 dark:border-sky-500/30">
         v1.1
       </span>
     </div>
@@ -519,6 +563,11 @@
             Lors de la validation d'une manche, le récapitulatif vous permet d'activer ou d'annuler manuellement le bouton <strong>x2</strong> pour le finisseur.
           </p>
         </div>
+
+        <div class="pt-1 flex items-center justify-between text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+          <span>Skyjo Tracker • Sauvegarde locale automatique</span>
+          <span data-app-version class="font-extrabold text-sky-600 dark:text-sky-400">v1.1</span>
+        </div>
       </div>
     </section>
 
@@ -530,7 +579,7 @@
       Fait par amour pour Adeline &lt;3
     </p>
     <p class="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-      Skyjo Tracker • v1.1
+      Skyjo Tracker • <span data-app-version>v1.1</span>
     </p>
   </footer>
 
@@ -640,17 +689,105 @@
 
   <script>
     // =========================================================================
-    // ÉTAT GLOBAL & PERSISTANCE LOCALSTORAGE
+    // CONFIGURATION CENTRALISÉE DES VERSIONS & MIGRATION STORAGE
     // =========================================================================
+    const APP_VERSION = 'v1.1';
+    const DATA_SCHEMA_VERSION = 1;
+    const APP_VERSION_STORAGE_KEY = 'skyjo_app_version';
     const STORAGE_KEY = 'skyjo_tracker_v1_state';
 
+    function applyAppVersionToUI() {
+      document.title = `Skyjo Tracker ${APP_VERSION}`;
+      document.querySelectorAll('[data-app-version]').forEach(el => {
+        el.textContent = APP_VERSION;
+      });
+    }
+
+    function migrateStorageIfNeeded() {
+      try {
+        const storedVersion = localStorage.getItem(APP_VERSION_STORAGE_KEY);
+        const rawMain = localStorage.getItem(STORAGE_KEY);
+        let parsedMain = null;
+
+        if (rawMain) {
+          try {
+            parsedMain = JSON.parse(rawMain);
+          } catch (e) {
+            parsedMain = null;
+          }
+        }
+
+        // Récupération éventuelle depuis d'anciennes clés individuelles (compatibilité ascendante)
+        const legacyPlayersRaw = localStorage.getItem('skyjo_players_v1');
+        const legacyActiveRaw = localStorage.getItem('skyjo_active_game_v1');
+        const legacyHistoryRaw = localStorage.getItem('skyjo_history_v1');
+        const legacyStatsRaw = localStorage.getItem('skyjo_stats_v1');
+
+        const baseState = parsedMain && typeof parsedMain === 'object'
+          ? parsedMain
+          : {
+              savedNames: legacyPlayersRaw ? JSON.parse(legacyPlayersRaw) : ['Adeline', 'Moi'],
+              currentGame: legacyActiveRaw ? JSON.parse(legacyActiveRaw) : null,
+              history: legacyHistoryRaw ? JSON.parse(legacyHistoryRaw) : [],
+              stats: legacyStatsRaw ? JSON.parse(legacyStatsRaw) : {}
+            };
+
+        // Normalisation non destructive des structures pour garantir la compatibilité entre versions
+        const normalizedState = {
+          schemaVersion: DATA_SCHEMA_VERSION,
+          appVersion: APP_VERSION,
+          savedNames: Array.isArray(baseState.savedNames) && baseState.savedNames.length > 0
+            ? baseState.savedNames.map(n => String(n).trim()).filter(Boolean)
+            : ['Adeline', 'Moi'],
+          currentGame: baseState.currentGame && typeof baseState.currentGame === 'object'
+            ? {
+                id: baseState.currentGame.id || ('game_' + Date.now()),
+                startedAt: baseState.currentGame.startedAt || new Date().toISOString(),
+                players: Array.isArray(baseState.currentGame.players) ? baseState.currentGame.players : [],
+                rounds: Array.isArray(baseState.currentGame.rounds) ? baseState.currentGame.rounds : [],
+                isPaused: Boolean(baseState.currentGame.isPaused),
+                isFinished: Boolean(baseState.currentGame.isFinished)
+              }
+            : null,
+          history: Array.isArray(baseState.history)
+            ? baseState.history.map(match => ({
+                ...match,
+                players: Array.isArray(match.players) ? match.players : [],
+                winners: Array.isArray(match.winners) ? match.winners : [],
+                roundsCount: typeof match.roundsCount === 'number'
+                  ? match.roundsCount
+                  : (Array.isArray(match.rounds) ? match.rounds.length : 0),
+                rounds: Array.isArray(match.rounds) ? match.rounds : []
+              }))
+            : [],
+          stats: baseState.stats && typeof baseState.stats === 'object' && !Array.isArray(baseState.stats)
+            ? baseState.stats
+            : {}
+        };
+
+        // Réécriture propre si changement de version d'application ou de schéma
+        if (storedVersion !== APP_VERSION || !parsedMain || parsedMain.schemaVersion !== DATA_SCHEMA_VERSION) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizedState));
+          localStorage.setItem(APP_VERSION_STORAGE_KEY, APP_VERSION);
+        }
+      } catch (err) {
+        console.warn('Migration storage ignorée:', err);
+      }
+    }
+
+    // =========================================================================
+    // ÉTAT GLOBAL & PERSISTANCE LOCALSTORAGE
+    // =========================================================================
     const DEFAULT_STATE = {
+      schemaVersion: DATA_SCHEMA_VERSION,
+      appVersion: APP_VERSION,
       savedNames: ['Adeline', 'Moi'],
       currentGame: null,
       history: [],
       stats: {}
     };
 
+    migrateStorageIfNeeded();
     let appState = loadState();
 
     let roundModalState = {
@@ -666,6 +803,8 @@
         if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
         const parsed = JSON.parse(raw);
         return {
+          schemaVersion: DATA_SCHEMA_VERSION,
+          appVersion: APP_VERSION,
           savedNames: Array.isArray(parsed.savedNames) ? parsed.savedNames : ['Adeline', 'Moi'],
           currentGame: parsed.currentGame || null,
           history: Array.isArray(parsed.history) ? parsed.history : [],
@@ -679,7 +818,10 @@
 
     function saveState() {
       try {
+        appState.schemaVersion = DATA_SCHEMA_VERSION;
+        appState.appVersion = APP_VERSION;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        localStorage.setItem(APP_VERSION_STORAGE_KEY, APP_VERSION);
       } catch (e) {
         console.error('Erreur sauvegarde état:', e);
       }
@@ -1788,6 +1930,9 @@
     // INITIALISATION AU CHARGEMENT
     // =========================================================================
     function initApp() {
+      migrateStorageIfNeeded();
+      appState = loadState();
+      applyAppVersionToUI();
       switchTab('play');
     }
 
