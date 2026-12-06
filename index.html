@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Skyjo Tracker v1.0</title>
+  <title>Skyjo Tracker</title>
 
   <!-- Configuration iPhone (Mode signet / Web App) -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -276,7 +276,7 @@
         </div>
       </div>
       <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300 border border-sky-200/60 dark:border-sky-500/30">
-        v1.0
+        v1.1
       </span>
     </div>
 
@@ -530,7 +530,7 @@
       Fait par amour pour Adeline &lt;3
     </p>
     <p class="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-      Skyjo Tracker • v1.0
+      Skyjo Tracker • v1.1
     </p>
   </footer>
 
@@ -1189,21 +1189,125 @@
 
       container.innerHTML = game.players.map(p => {
         const val = roundModalState.directScores[p.id] ?? 0;
+        const isNegative = Number(val) < 0;
         return `
           <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-between gap-3">
             <span class="font-extrabold text-sm truncate">${escapeHtml(p.name)}</span>
-            <input type="number" inputmode="numeric" id="score-input-${p.id}" value="${val}"
-              onfocus="this.select()"
-              oninput="updateDirectScore('${p.id}', this.value)"
-              class="w-28 text-center py-2 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-black text-base focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="toggleScoreSign('${p.id}')"
+                class="w-10 h-10 rounded-xl font-black text-sm border transition-all active:scale-95 flex items-center justify-center ${
+                  isNegative
+                    ? 'bg-sky-500 text-white border-sky-600 shadow-sm'
+                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:border-sky-400'
+                }"
+                title="Inverser le signe (+ / -)">
+                ±
+              </button>
+              <input type="text" inputmode="numbers" autocomplete="off" autocorrect="off" spellcheck="false"
+                id="score-input-${p.id}" value="${val}"
+                onfocus="this.select()"
+                oninput="handleScoreInput('${p.id}', this)"
+                onblur="finalizeScoreInput('${p.id}', this)"
+                placeholder="0"
+                class="w-24 text-center py-2 px-3 rounded-xl bg-white dark:bg-slate-900 border font-black text-base focus:outline-none focus:ring-2 focus:ring-sky-500 ${
+                  isNegative
+                    ? 'border-sky-400 dark:border-sky-500 text-sky-600 dark:text-sky-400'
+                    : 'border-slate-300 dark:border-slate-600'
+                }" />
+            </div>
           </div>
         `;
       }).join('');
     }
 
-    function updateDirectScore(playerId, rawVal) {
-      const parsed = parseInt(rawVal, 10);
-      roundModalState.directScores[playerId] = isNaN(parsed) ? 0 : parsed;
+    function applyScoreInputStyling(playerId, numericVal) {
+      const inputEl = document.getElementById(`score-input-${playerId}`);
+      if (!inputEl) return;
+      const isNeg = numericVal < 0 || inputEl.value.trim().startsWith('-');
+      inputEl.classList.toggle('border-sky-400', isNeg);
+      inputEl.classList.toggle('dark:border-sky-500', isNeg);
+      inputEl.classList.toggle('text-sky-600', isNeg);
+      inputEl.classList.toggle('dark:text-sky-400', isNeg);
+      inputEl.classList.toggle('border-slate-300', !isNeg);
+      inputEl.classList.toggle('dark:border-slate-600', !isNeg);
+
+      const signBtn = inputEl.previousElementSibling;
+      if (signBtn && signBtn.tagName === 'BUTTON') {
+        signBtn.className = `w-10 h-10 rounded-xl font-black text-sm border transition-all active:scale-95 flex items-center justify-center ${
+          isNeg
+            ? 'bg-sky-500 text-white border-sky-600 shadow-sm'
+            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:border-sky-400'
+        }`;
+      }
+    }
+
+    function handleScoreInput(playerId, inputEl) {
+      let cleaned = String(inputEl.value || '')
+        .replace(/[−–—]/g, '-')
+        .replace(/[^0-9-]/g, '');
+
+      const hasLeadingMinus = cleaned.startsWith('-');
+      cleaned = cleaned.replace(/-/g, '');
+      if (hasLeadingMinus) {
+        cleaned = '-' + cleaned;
+      }
+
+      if (inputEl.value !== cleaned) {
+        inputEl.value = cleaned;
+      }
+
+      if (cleaned === '' || cleaned === '-') {
+        roundModalState.directScores[playerId] = 0;
+        applyScoreInputStyling(playerId, hasLeadingMinus ? -1 : 0);
+        return;
+      }
+
+      const parsed = parseInt(cleaned, 10);
+      const val = isNaN(parsed) ? 0 : parsed;
+      roundModalState.directScores[playerId] = val;
+      applyScoreInputStyling(playerId, val);
+    }
+
+    function finalizeScoreInput(playerId, inputEl) {
+      const raw = String(inputEl.value || '').trim();
+      if (raw === '' || raw === '-' || raw === '-0') {
+        inputEl.value = '0';
+        roundModalState.directScores[playerId] = 0;
+        applyScoreInputStyling(playerId, 0);
+        return;
+      }
+      const parsed = parseInt(raw, 10);
+      const val = isNaN(parsed) ? 0 : parsed;
+      inputEl.value = String(val);
+      roundModalState.directScores[playerId] = val;
+      applyScoreInputStyling(playerId, val);
+    }
+
+    function toggleScoreSign(playerId) {
+      const inputEl = document.getElementById(`score-input-${playerId}`);
+      if (!inputEl) return;
+      const raw = String(inputEl.value || '').trim();
+
+      if (raw === '' || raw === '0') {
+        inputEl.value = '-';
+        roundModalState.directScores[playerId] = 0;
+        applyScoreInputStyling(playerId, -1);
+        inputEl.focus();
+        return;
+      }
+
+      if (raw === '-') {
+        inputEl.value = '0';
+        roundModalState.directScores[playerId] = 0;
+        applyScoreInputStyling(playerId, 0);
+        return;
+      }
+
+      const parsed = parseInt(raw, 10);
+      const nextVal = isNaN(parsed) ? 0 : -parsed;
+      inputEl.value = String(nextVal);
+      roundModalState.directScores[playerId] = nextVal;
+      applyScoreInputStyling(playerId, nextVal);
     }
 
     function getRawScoreForPlayer(playerId) {
